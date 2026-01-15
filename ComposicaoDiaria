@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de Presença Diária</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    .tab-button.active {
+      border-bottom: 3px solid;
+    }
+    .status-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23009FE3'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.5rem center;
+      background-size: 1.5em 1.5em;
+      padding-right: 2.5rem;
+    }
+    .spinner {
+      border: 3px solid rgba(0, 159, 227, 0.3);
+      border-top-color: #009FE3;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 500;
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(400px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast.success { background-color: #10b981; }
+    .toast.error { background-color: #ef4444; }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-gradient-to-br from-blue-50 to-blue-100">
+  <div id="app" class="h-full w-full flex flex-col overflow-auto"><!-- Header -->
+   <header class="bg-white shadow-md">
+    <div class="max-w-7xl mx-auto px-6 py-6">
+     <h1 id="app-title" class="text-3xl font-bold text-blue-900">Painel de Presença Diária</h1>
+     <p id="company-name" class="text-blue-600 mt-1"></p>
+     <p class="text-gray-600 text-sm mt-2" id="current-date"></p>
+    </div>
+   </header><!-- Main Content -->
+   <main class="flex-1 max-w-7xl mx-auto w-full px-6 py-8"><!-- Tabs -->
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+     <div class="border-b border-gray-200 overflow-x-auto">
+      <nav class="flex space-x-1 px-6" id="tabs-nav"><button class="tab-button px-6 py-4 text-sm font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 active text-blue-600 bg-blue-50" data-tab="home"> 🏠 Home </button> <button class="tab-button px-6 py-4 text-sm font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50" data-tab="management"> ⚙️ Gestão </button>
+      </nav>
+     </div><!-- Tab Content -->
+     <div id="tab-content" class="p-6"><!-- Management Tab -->
+      <div id="management-tab" class="tab-pane">
+       <div class="mb-6 flex flex-wrap gap-4"><button id="import-btn" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+         </svg> Importar Lista (CSV) </button> <input type="file" id="file-input" accept=".csv" class="hidden"> <button id="export-btn" class="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors flex items-center gap-2">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+         </svg> Exportar para Excel </button>
+       </div>
+       <div class="mb-6">
+        <h3 class="text-xl font-bold text-blue-900 mb-4">Adicionar Novo Colaborador</h3>
+        <div class="bg-blue-50 p-6 rounded-lg space-y-4">
+         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div><label for="new-employee-name" class="block text-sm font-semibold text-gray-700 mb-2">Nome do Colaborador</label> <input type="text" id="new-employee-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Digite o nome">
+          </div>
+          <div><label for="new-supervisor-name" class="block text-sm font-semibold text-gray-700 mb-2">Supervisor</label> <input type="text" id="new-supervisor-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Digite o nome do supervisor">
+          </div>
+         </div><button id="add-employee-btn" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors"> Adicionar Colaborador </button>
+        </div>
+       </div>
+       <h3 class="text-xl font-bold text-blue-900 mb-4">Lista de Colaboradores por Supervisor</h3>
+       <div id="employees-list" class="space-y-4"></div>
+      </div><!-- Supervisor Tabs (dynamic) -->
+     </div>
+    </div>
+   </main>
+  </div>
+  <script>
+    const defaultConfig = {
+      app_title: "Painel de Presença Diária",
+      company_name: "Minha Empresa",
+      primary_color: "#009FE3",
+      secondary_color: "#0081c2",
+      background_color: "#f0f9ff",
+      text_color: "#1e3a8a",
+      surface_color: "#ffffff"
+    };
+
+    const statusOptions = [
+      { value: "", label: "Selecione o status" },
+      { value: "PRESENTE", label: "✅ Presente" },
+      { value: "FALTOU", label: "❌ Colaborador Faltou" },
+      { value: "ATESTADO", label: "🏥 Atestado/Licença/Afastamento" },
+      { value: "APOIO", label: "🤝 Apoio Outras Atividades" },
+      { value: "SOBROU", label: "➕ Colaborador Sobrou" },
+      { value: "TREINAMENTO", label: "📚 Em Treinamento" },
+      { value: "FOLGA", label: "🏖️ Folga/Banco de Horas" },
+      { value: "ABONO", label: "✔️ Abono/Motivo Empresa" },
+      { value: "FROTA", label: "🚗 Frota - Manutenção" },
+      { value: "DISCIPLINAR", label: "⚠️ Medida Disciplinar" },
+      { value: "MOBILIZACAO", label: "⏳ Pendente de Mobilização" },
+      { value: "SEM_CLASSIFICACAO", label: "❓ Sem Classificação - Analisar" }
+    ];
+
+    let allRecords = [];
+    let employees = new Map();
+    let currentTab = 'home';
+    let todayDate = new Date().toISOString().split('T')[0];
+
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function getTodayRecordsForSupervisor(supervisorName) {
+      return allRecords.filter(r => 
+        r.supervisor_name === supervisorName && 
+        r.date === todayDate
+      );
+    }
+
+    function getEmployeesForSupervisor(supervisorName) {
+      const employeesList = [];
+      employees.forEach((supervisor, employee) => {
+        if (supervisor === supervisorName) {
+          employeesList.push(employee);
+        }
+      });
+      return employeesList;
+    }
+
+    function isSupervisorCompleted(supervisorName) {
+      const employeesList = getEmployeesForSupervisor(supervisorName);
+      const todayRecords = getTodayRecordsForSupervisor(supervisorName);
+      
+      if (employeesList.length === 0) return false;
+      
+      return employeesList.every(emp => 
+        todayRecords.some(r => r.employee_name === emp && r.status)
+      );
+    }
+
+    function renderTabs() {
+      const tabsNav = document.getElementById('tabs-nav');
+      const supervisors = new Set();
+      employees.forEach(supervisor => supervisors.add(supervisor));
+      
+      let tabsHTML = `
+        <button class="tab-button px-6 py-4 text-sm font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 ${currentTab === 'home' ? 'active text-blue-600 bg-blue-50' : ''}" data-tab="home">
+          🏠 Home
+        </button>
+        <button class="tab-button px-6 py-4 text-sm font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 ${currentTab === 'management' ? 'active text-blue-600 bg-blue-50' : ''}" data-tab="management">
+          ⚙️ Gestão
+        </button>
+      `;
+      
+      supervisors.forEach(supervisor => {
+        const isCompleted = isSupervisorCompleted(supervisor);
+        const checkMark = isCompleted ? '<span class="ml-2 text-green-500">✓</span>' : '';
+        tabsHTML += `
+          <button class="tab-button px-6 py-4 text-sm font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 ${currentTab === supervisor ? 'active text-blue-600 bg-blue-50' : ''}" data-tab="${supervisor}">
+            ${supervisor}${checkMark}
+          </button>
+        `;
+      });
+      
+      tabsNav.innerHTML = tabsHTML;
+      
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          renderTabs();
+          renderTabContent();
+        });
+      });
+    }
+
+    function renderHomeTab() {
+      const tabContent = document.getElementById('tab-content');
+      const supervisors = new Map();
+      
+      employees.forEach((supervisor, employee) => {
+        if (!supervisors.has(supervisor)) {
+          supervisors.set(supervisor, []);
+        }
+        supervisors.get(supervisor).push(employee);
+      });
+      
+      let homeHTML = `
+        <div class="mb-8">
+          <h2 class="text-2xl font-bold text-blue-900 mb-6">📊 Visão Geral</h2>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-lg p-6 shadow-lg">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-blue-100 text-sm font-semibold mb-1">Total de Supervisores</p>
+                  <p class="text-4xl font-bold">${supervisors.size}</p>
+                </div>
+                <div class="text-5xl opacity-20">👥</div>
+              </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-cyan-500 to-cyan-600 text-white rounded-lg p-6 shadow-lg">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-cyan-100 text-sm font-semibold mb-1">Total de Colaboradores</p>
+                  <p class="text-4xl font-bold">${employees.size}</p>
+                </div>
+                <div class="text-5xl opacity-20">👤</div>
+              </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-lg p-6 shadow-lg">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-green-100 text-sm font-semibold mb-1">Registros de Hoje</p>
+                  <p class="text-4xl font-bold">${allRecords.filter(r => r.date === todayDate).length}</p>
+                </div>
+                <div class="text-5xl opacity-20">📋</div>
+              </div>
+            </div>
+          </div>
+          
+          <h3 class="text-xl font-bold text-blue-900 mb-4">Colaboradores por Supervisor</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      `;
+      
+      supervisors.forEach((employeeList, supervisor) => {
+        const isCompleted = isSupervisorCompleted(supervisor);
+        const completedCount = getTodayRecordsForSupervisor(supervisor).filter(r => r.status).length;
+        const totalCount = employeeList.length;
+        const percentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+        
+        homeHTML += `
+          <div class="bg-white border-2 border-blue-200 rounded-lg p-5 hover:shadow-lg transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-lg font-bold text-blue-900">${supervisor}</h4>
+              ${isCompleted ? '<span class="text-2xl">✅</span>' : '<span class="text-2xl">⏳</span>'}
+            </div>
+            
+            <div class="space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-gray-600">Colaboradores</span>
+                <span class="text-lg font-bold text-blue-600">${totalCount}</span>
+              </div>
+              
+              <div class="flex justify-between items-center">
+                <span class="text-sm text-gray-600">Registros Hoje</span>
+                <span class="text-lg font-semibold ${isCompleted ? 'text-green-600' : 'text-orange-600'}">${completedCount}/${totalCount}</span>
+              </div>
+              
+              <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                <div class="bg-blue-600 h-2 rounded-full transition-all" style="width: ${percentage}%"></div>
+              </div>
+              <p class="text-xs text-gray-500 text-right">${percentage}% completo</p>
+            </div>
+            
+            <button class="w-full mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors text-sm view-supervisor-btn" data-supervisor="${supervisor}">
+              Ver Detalhes →
+            </button>
+          </div>
+        `;
+      });
+      
+      homeHTML += `
+          </div>
+        </div>
+      `;
+      
+      if (supervisors.size === 0) {
+        homeHTML = `
+          <div class="text-center py-16">
+            <div class="text-6xl mb-4">📋</div>
+            <h3 class="text-2xl font-bold text-gray-700 mb-2">Nenhum colaborador cadastrado</h3>
+            <p class="text-gray-500 mb-6">Comece adicionando colaboradores na aba Gestão</p>
+            <button class="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors go-to-management-btn">
+              Ir para Gestão
+            </button>
+          </div>
+        `;
+      }
+      
+      tabContent.innerHTML = homeHTML;
+      
+      document.querySelectorAll('.view-supervisor-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          currentTab = e.target.dataset.supervisor;
+          renderTabs();
+          renderTabContent();
+        });
+      });
+      
+      const goToManagementBtn = document.querySelector('.go-to-management-btn');
+      if (goToManagementBtn) {
+        goToManagementBtn.addEventListener('click', () => {
+          currentTab = 'management';
+          renderTabs();
+          renderTabContent();
+        });
+      }
+    }
+
+    function renderTabContent() {
+      const tabContent = document.getElementById('tab-content');
+      
+      if (currentTab === 'home') {
+        renderHomeTab();
+        return;
+      }
+      
+      if (currentTab === 'management') {
+        renderManagementTab();
+        return;
+      }
+      
+      const employeesList = getEmployeesForSupervisor(currentTab);
+      const todayRecords = getTodayRecordsForSupervisor(currentTab);
+      
+      let contentHTML = `
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-blue-900 mb-2">Supervisor: ${currentTab}</h2>
+          <p class="text-gray-600">Registre a presença de cada colaborador para hoje</p>
+        </div>
+        
+        <div class="space-y-4 mb-6">
+      `;
+      
+      employeesList.forEach(employee => {
+        const record = todayRecords.find(r => r.employee_name === employee);
+        const status = record?.status || '';
+        const observation = record?.observation || '';
+        
+        contentHTML += `
+          <div class="bg-blue-50 p-6 rounded-lg">
+            <h3 class="text-lg font-bold text-blue-900 mb-4">${employee}</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Status</label>
+                <select class="status-select w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" data-employee="${employee}">
+                  ${statusOptions.map(opt => `<option value="${opt.value}" ${opt.value === status ? 'selected' : ''}>${opt.label}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Observação</label>
+                <input type="text" class="observation-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" data-employee="${employee}" value="${observation}" placeholder="Detalhes adicionais (opcional)">
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      
+      contentHTML += `
+        </div>
+        <div class="flex justify-end">
+          <button id="save-supervisor-btn" class="px-8 py-4 bg-blue-600 text-white rounded-lg font-bold text-lg hover:bg-blue-700 transition-colors flex items-center gap-3 shadow-lg">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            Salvar Registros
+          </button>
+        </div>
+      `;
+      
+      tabContent.innerHTML = contentHTML;
+      
+      document.getElementById('save-supervisor-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('save-supervisor-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner mx-auto"></div>';
+        
+        const statusSelects = document.querySelectorAll('.status-select');
+        const observationInputs = document.querySelectorAll('.observation-input');
+        
+        let allValid = true;
+        
+        for (let i = 0; i < statusSelects.length; i++) {
+          const select = statusSelects[i];
+          const input = observationInputs[i];
+          const employeeName = select.dataset.employee;
+          const status = select.value;
+          const observation = input.value.trim();
+          
+          if (!status) {
+            allValid = false;
+            showToast(`Por favor, selecione o status para ${employeeName}`, 'error');
+            break;
+          }
+          
+          const existingRecord = todayRecords.find(r => r.employee_name === employeeName);
+          
+          if (existingRecord) {
+            existingRecord.status = status;
+            existingRecord.observation = observation;
+            const result = await window.dataSdk.update(existingRecord);
+            if (!result.isOk) {
+              showToast(`Erro ao atualizar ${employeeName}`, 'error');
+              allValid = false;
+              break;
+            }
+          } else {
+            const result = await window.dataSdk.create({
+              id: `${currentTab}-${employeeName}-${todayDate}`,
+              supervisor_name: currentTab,
+              employee_name: employeeName,
+              status: status,
+              observation: observation,
+              date: todayDate,
+              completed: true
+            });
+            if (!result.isOk) {
+              showToast(`Erro ao salvar ${employeeName}`, 'error');
+              allValid = false;
+              break;
+            }
+          }
+        }
+        
+        btn.disabled = false;
+        if (allValid) {
+          showToast('Registros salvos com sucesso!');
+          btn.innerHTML = `
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            Salvar Registros
+          `;
+        } else {
+          btn.innerHTML = `
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            Salvar Registros
+          `;
+        }
+      });
+    }
+
+    function renderManagementTab() {
+      const tabContent = document.getElementById('tab-content');
+      const supervisors = new Map();
+      
+      employees.forEach((supervisor, employee) => {
+        if (!supervisors.has(supervisor)) {
+          supervisors.set(supervisor, []);
+        }
+        supervisors.get(supervisor).push(employee);
+      });
+      
+      let html = `
+        <div class="mb-8">
+          <h2 class="text-2xl font-bold text-blue-900 mb-6">⚙️ Gestão de Colaboradores</h2>
+          
+          <div class="mb-6 flex flex-wrap gap-4">
+            <button id="import-btn" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+              </svg>
+              Importar Lista (CSV)
+            </button>
+            <input type="file" id="file-input" accept=".csv" class="hidden">
+            
+            <button id="export-btn" class="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              Exportar para Excel
+            </button>
+          </div>
+
+          <div class="mb-8">
+            <h3 class="text-xl font-bold text-blue-900 mb-4">➕ Adicionar Novo Colaborador</h3>
+            <div class="bg-blue-50 p-6 rounded-lg space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label for="new-employee-name" class="block text-sm font-semibold text-gray-700 mb-2">Nome do Colaborador</label>
+                  <input type="text" id="new-employee-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Digite o nome">
+                </div>
+                <div>
+                  <label for="new-supervisor-name" class="block text-sm font-semibold text-gray-700 mb-2">Supervisor</label>
+                  <input type="text" id="new-supervisor-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Digite o nome do supervisor">
+                </div>
+              </div>
+              <button id="add-employee-btn" class="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                Adicionar Colaborador
+              </button>
+            </div>
+          </div>
+
+          <h3 class="text-xl font-bold text-blue-900 mb-4">📋 Lista de Colaboradores por Supervisor</h3>
+          <div id="employees-list" class="space-y-4">
+      `;
+      
+      supervisors.forEach((employeeList, supervisor) => {
+        html += `
+          <div class="bg-white border-2 border-blue-200 rounded-lg p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="text-lg font-bold text-blue-900">👤 ${supervisor}</h4>
+              <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold">${employeeList.length} colaborador${employeeList.length !== 1 ? 'es' : ''}</span>
+            </div>
+            <div class="space-y-3">
+        `;
+        
+        employeeList.forEach(employee => {
+          html += `
+            <div class="flex items-center justify-between bg-blue-50 p-4 rounded-lg hover:bg-blue-100 transition-colors">
+              <span class="font-semibold text-gray-800">👨‍💼 ${employee}</span>
+              <div class="flex gap-2">
+                <select class="change-supervisor-select px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white hover:border-blue-500 focus:ring-2 focus:ring-blue-500" data-employee="${employee}">
+                  <option value="">Mover para...</option>
+                  ${Array.from(supervisors.keys()).filter(sup => sup !== supervisor).map(sup => 
+                    `<option value="${sup}">${sup}</option>`
+                  ).join('')}
+                </select>
+                <button class="remove-employee-btn px-4 py-2 bg-red-500 text-white rounded-lg text-sm hover:bg-red-600 transition-colors font-semibold" data-employee="${employee}">
+                  🗑️ Remover
+                </button>
+              </div>
+            </div>
+          `;
+        });
+        
+        html += `
+            </div>
+          </div>
+        `;
+      });
+      
+      if (supervisors.size === 0) {
+        html += '<p class="text-gray-500 text-center py-8 bg-gray-50 rounded-lg">Nenhum colaborador cadastrado. Adicione colaboradores acima.</p>';
+      }
+      
+      html += `
+          </div>
+        </div>
+      `;
+      
+      tabContent.innerHTML = html;
+      
+      // Event listeners
+      document.getElementById('add-employee-btn').addEventListener('click', () => {
+        const employeeName = document.getElementById('new-employee-name').value.trim();
+        const supervisorName = document.getElementById('new-supervisor-name').value.trim();
+        
+        if (!employeeName || !supervisorName) {
+          showToast('Preencha todos os campos', 'error');
+          return;
+        }
+        
+        if (employees.has(employeeName)) {
+          showToast('Este colaborador já está cadastrado', 'error');
+          return;
+        }
+        
+        employees.set(employeeName, supervisorName);
+        localStorage.setItem('employees', JSON.stringify([...employees]));
+        
+        document.getElementById('new-employee-name').value = '';
+        document.getElementById('new-supervisor-name').value = '';
+        
+        renderTabs();
+        renderManagementTab();
+        showToast('Colaborador adicionado com sucesso!');
+      });
+
+      document.getElementById('import-btn').addEventListener('click', () => {
+        document.getElementById('file-input').click();
+      });
+
+      document.getElementById('file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const text = event.target.result;
+          const lines = text.split('\n');
+          let imported = 0;
+          
+          for (let i = 1; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            
+            const [employee, supervisor] = line.split(',').map(s => s.trim());
+            if (employee && supervisor) {
+              employees.set(employee, supervisor);
+              imported++;
+            }
+          }
+          
+          localStorage.setItem('employees', JSON.stringify([...employees]));
+          renderTabs();
+          renderManagementTab();
+          showToast(`${imported} colaboradores importados!`);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('export-btn').addEventListener('click', () => {
+        let csv = 'Colaborador,Supervisor,Status,Observação,Data\n';
+        
+        allRecords.forEach(record => {
+          const statusLabel = statusOptions.find(opt => opt.value === record.status)?.label.replace(/[✅❌🏥🤝➕📚🏖️✔️🚗⚠️⏳❓]/g, '').trim() || record.status;
+          csv += `${record.employee_name},${record.supervisor_name},${statusLabel},${record.observation},${record.date}\n`;
+        });
+        
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `presenca_${todayDate}.csv`);
+        link.click();
+        URL.revokeObjectURL(url);
+        showToast('Arquivo exportado com sucesso!');
+      });
+      
+      document.querySelectorAll('.change-supervisor-select').forEach(select => {
+        select.addEventListener('change', (e) => {
+          const employee = e.target.dataset.employee;
+          const newSupervisor = e.target.value;
+          
+          if (!newSupervisor) return;
+          
+          employees.set(employee, newSupervisor);
+          localStorage.setItem('employees', JSON.stringify([...employees]));
+          renderTabs();
+          renderManagementTab();
+          showToast(`${employee} movido para ${newSupervisor}`);
+        });
+      });
+      
+      document.querySelectorAll('.remove-employee-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const employee = e.target.dataset.employee;
+          employees.delete(employee);
+          localStorage.setItem('employees', JSON.stringify([...employees]));
+          renderTabs();
+          renderManagementTab();
+          showToast(`${employee} removido da base`);
+        });
+      });
+    }
+
+    const dataHandler = {
+      onDataChanged(data) {
+        allRecords = data;
+        renderTabs();
+        if (currentTab !== 'management') {
+          renderTabContent();
+        }
+      }
+    };
+
+    async function onConfigChange(config) {
+      const appTitle = config.app_title || defaultConfig.app_title;
+      const companyName = config.company_name || defaultConfig.company_name;
+      
+      document.getElementById('app-title').textContent = appTitle;
+      document.getElementById('company-name').textContent = companyName;
+    }
+
+    async function init() {
+      const today = new Date();
+      document.getElementById('current-date').textContent = today.toLocaleDateString('pt-BR', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+      
+      const storedEmployees = localStorage.getItem('employees');
+      if (storedEmployees) {
+        employees = new Map(JSON.parse(storedEmployees));
+      }
+      
+      if (window.dataSdk) {
+        await window.dataSdk.init(dataHandler);
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.primary_color || defaultConfig.primary_color,
+                set: (value) => {
+                  config.primary_color = value;
+                  window.elementSdk.setConfig({ primary_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["app_title", config.app_title || defaultConfig.app_title],
+            ["company_name", config.company_name || defaultConfig.company_name]
+          ])
+        });
+      }
+      
+      renderTabs();
+      renderTabContent();
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9be666a1f0dbf1af',t:'MTc2ODQ5MDg4NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
